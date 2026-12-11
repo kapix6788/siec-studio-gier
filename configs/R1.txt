@@ -1,0 +1,42 @@
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+!
+! ===== ETAP 3: interfejsy, trasy, NAT (PAT) =====
+interface GigabitEthernet0/0
+ description Lacze do CORE
+ ip address 10.0.255.1 255.255.255.252
+ ip nat inside
+ no shutdown
+exit
+interface GigabitEthernet0/1
+ description WAN do ISP
+ ip address 198.51.100.2 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 198.51.100.1
+ip route 10.0.0.0 255.255.0.0 10.0.255.2
+ip access-list standard NAT_SIECI_WEWNETRZNE
+ permit 10.0.0.0 0.0.255.255
+exit
+ip nat inside source list NAT_SIECI_WEWNETRZNE interface GigabitEthernet0/1 overload
+!
+! ===== ETAP 5: SSH tylko z VLAN-u IT =====
+ip domain-name studio.internal
+username admin secret Lab-Admin-2026
+enable secret Lab-Enable-2026
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard SSH_TYLKO_IT
+ permit 10.0.70.0 0.0.0.255
+exit
+line vty 0 4
+ access-class SSH_TYLKO_IT in
+ login local
+ transport input ssh
+exit
+end
+copy running-config startup-config
+

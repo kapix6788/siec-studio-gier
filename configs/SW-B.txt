@@ -1,0 +1,115 @@
+enable
+configure terminal
+hostname SW-B
+no ip domain-lookup
+!
+! ===== ETAP 1: VLAN-y, STP, porty dostepowe, EtherChannel do CORE =====
+vlan 10
+ name BIZNES
+vlan 20
+ name PRODUKCJA
+vlan 30
+ name DEV
+vlan 40
+ name ART
+vlan 50
+ name QA
+vlan 60
+ name MARKETING_CS
+vlan 70
+ name IT
+vlan 99
+ name ZARZADZANIE
+vlan 100
+ name SERWERY
+vlan 110
+ name DRUKARKI
+vlan 120
+ name KAMERY
+vlan 200
+ name GOSCIE_WIFI
+vlan 999
+ name NATIVE_NIEUZYWANY
+exit
+spanning-tree mode rapid-pvst
+interface FastEthernet0/1
+ description PC-QA
+ switchport mode access
+ switchport access vlan 50
+exit
+interface FastEthernet0/2
+ description PC-CS
+ switchport mode access
+ switchport access vlan 60
+exit
+interface FastEthernet0/3
+ description PC-IT
+ switchport mode access
+ switchport access vlan 70
+exit
+interface FastEthernet0/10
+ description SRV-2
+ switchport mode access
+ switchport access vlan 100
+exit
+interface FastEthernet0/20
+ description AP-B Wi-Fi gosci
+ switchport mode access
+ switchport access vlan 200
+exit
+interface range GigabitEthernet0/1 - 2
+ description EtherChannel do CORE budynek A
+ channel-group 1 mode active
+exit
+interface Port-channel1
+ description EtherChannel do CORE budynek A
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,70,99,100,110,120,200,999
+exit
+!
+! ===== ETAP 5: adres w VLAN-ie zarzadzania + SSH tylko z VLAN-u IT =====
+interface vlan 99
+ description ZARZADZANIE
+ ip address 10.0.99.12 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 10.0.99.1
+ip domain-name studio.internal
+username admin secret Lab-Admin-2026
+enable secret Lab-Enable-2026
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard SSH_TYLKO_IT
+ permit 10.0.70.0 0.0.0.255
+exit
+line vty 0 15
+ access-class SSH_TYLKO_IT in
+ login local
+ transport input ssh
+exit
+!
+! ===== ETAP 6: zabezpieczenie portow dostepowych =====
+interface range FastEthernet0/1 - 3
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+interface FastEthernet0/10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+interface FastEthernet0/20
+ spanning-tree portfast
+exit
+interface range FastEthernet0/4 - 9
+ shutdown
+exit
+interface range FastEthernet0/11 - 19
+ shutdown
+exit
+interface range FastEthernet0/21 - 24
+ shutdown
+exit
+end
+copy running-config startup-config
+

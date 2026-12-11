@@ -1,0 +1,108 @@
+enable
+configure terminal
+hostname SW-A
+no ip domain-lookup
+!
+! ===== ETAP 1: VLAN-y, STP, porty dostepowe, trunk do CORE =====
+vlan 10
+ name BIZNES
+vlan 20
+ name PRODUKCJA
+vlan 30
+ name DEV
+vlan 40
+ name ART
+vlan 50
+ name QA
+vlan 60
+ name MARKETING_CS
+vlan 70
+ name IT
+vlan 99
+ name ZARZADZANIE
+vlan 100
+ name SERWERY
+vlan 110
+ name DRUKARKI
+vlan 120
+ name KAMERY
+vlan 200
+ name GOSCIE_WIFI
+vlan 999
+ name NATIVE_NIEUZYWANY
+exit
+spanning-tree mode rapid-pvst
+interface FastEthernet0/1
+ description PC-BIZNES
+ switchport mode access
+ switchport access vlan 10
+exit
+interface FastEthernet0/2
+ description PC-PRODUKCJA
+ switchport mode access
+ switchport access vlan 20
+exit
+interface FastEthernet0/3
+ description PC-DEV
+ switchport mode access
+ switchport access vlan 30
+exit
+interface FastEthernet0/4
+ description PC-ART
+ switchport mode access
+ switchport access vlan 40
+exit
+interface FastEthernet0/10
+ description PRN-A drukarka
+ switchport mode access
+ switchport access vlan 110
+exit
+interface GigabitEthernet0/1
+ description TRUNK do CORE
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,70,99,100,110,120,200,999
+exit
+!
+! ===== ETAP 5: adres w VLAN-ie zarzadzania + SSH tylko z VLAN-u IT =====
+interface vlan 99
+ description ZARZADZANIE
+ ip address 10.0.99.11 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 10.0.99.1
+ip domain-name studio.internal
+username admin secret Lab-Admin-2026
+enable secret Lab-Enable-2026
+crypto key generate rsa general-keys modulus 1024
+ip ssh version 2
+ip access-list standard SSH_TYLKO_IT
+ permit 10.0.70.0 0.0.0.255
+exit
+line vty 0 15
+ access-class SSH_TYLKO_IT in
+ login local
+ transport input ssh
+exit
+!
+! ===== ETAP 6: zabezpieczenie portow dostepowych =====
+interface range FastEthernet0/1 - 4
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+interface FastEthernet0/10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+exit
+interface range FastEthernet0/5 - 9
+ shutdown
+exit
+interface range FastEthernet0/11 - 24
+ shutdown
+exit
+interface GigabitEthernet0/2
+ shutdown
+exit
+end
+copy running-config startup-config
+
